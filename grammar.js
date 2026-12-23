@@ -1,23 +1,16 @@
 module.exports = grammar({
   name: "graphql",
 
-  extras: ($) => [/[\s\uFEFF\u0009\u0020\u000A\u000D]/, $.comma, $.comment],
+  extras: ($) => [/[\s\uFEFF]/, $.comma, $.comment],
 
   inline: ($) => [$.string_fragment, $.escape_sequence],
 
   rules: {
     source_file: ($) => $.document,
     document: ($) => repeat1($.definition),
-    definition: ($) =>
-      choice(
-        $.executable_definition,
-        $.type_system_definition,
-        $.type_system_extension
-      ),
-    executable_definition: ($) =>
-      choice($.operation_definition, $.fragment_definition),
-    type_system_definition: ($) =>
-      choice($.schema_definition, $.type_definition, $.directive_definition),
+    definition: ($) => choice($.executable_definition, $.type_system_definition, $.type_system_extension),
+    executable_definition: ($) => choice($.operation_definition, $.fragment_definition),
+    type_system_definition: ($) => choice($.schema_definition, $.type_definition, $.directive_definition),
     type_system_extension: ($) => choice($.schema_extension, $.type_extension),
     schema_definition: ($) =>
       seq(
@@ -26,17 +19,10 @@ module.exports = grammar({
         optional($.directives),
         "{",
         repeat1($.root_operation_type_definition),
-        "}"
+        "}",
       ),
     schema_extension: ($) =>
-      seq(
-        "extend",
-        "schema",
-        optional($.directives),
-        "{",
-        $.root_operation_type_definition,
-        "}"
-      ),
+      seq("extend", "schema", optional($.directives), "{", $.root_operation_type_definition, "}"),
     type_extension: ($) =>
       choice(
         $.scalar_type_extension,
@@ -44,28 +30,15 @@ module.exports = grammar({
         $.interface_type_extension,
         $.union_type_extension,
         $.enum_type_extension,
-        $.input_object_type_extension
+        $.input_object_type_extension,
       ),
     scalar_type_extension: ($) => seq("extend", "scalar", $.name, $.directives),
     object_type_extension: ($) =>
       prec.right(
         choice(
-          seq(
-            "extend",
-            "type",
-            $.name,
-            optional($.implements_interfaces),
-            optional($.directives),
-            $.fields_definition
-          ),
-          seq(
-            "extend",
-            "type",
-            $.name,
-            optional($.implements_interfaces),
-            optional($.directives)
-          )
-        )
+          seq("extend", "type", $.name, optional($.implements_interfaces), optional($.directives), $.fields_definition),
+          seq("extend", "type", $.name, optional($.implements_interfaces), optional($.directives)),
+        ),
       ),
     interface_type_extension: ($) =>
       prec.right(
@@ -76,96 +49,47 @@ module.exports = grammar({
             $.name,
             optional($.implements_interfaces),
             optional($.directives),
-            $.fields_definition
+            $.fields_definition,
           ),
-          seq(
-            "extend",
-            "interface",
-            $.name,
-            optional($.implements_interfaces),
-            optional($.directives)
-          )
-        )
+          seq("extend", "interface", $.name, optional($.implements_interfaces), optional($.directives)),
+        ),
       ),
     union_type_extension: ($) =>
       prec.right(
         choice(
-          seq(
-            "extend",
-            "union",
-            $.name,
-            optional($.directives),
-            $.union_member_types
-          ),
-          seq("extend", "union", $.name, optional($.directives))
-        )
+          seq("extend", "union", $.name, optional($.directives), $.union_member_types),
+          seq("extend", "union", $.name, optional($.directives)),
+        ),
       ),
     enum_type_extension: ($) =>
       prec.right(
         choice(
-          seq(
-            "extend",
-            "enum",
-            $.name,
-            optional($.directives),
-            $.enum_values_definition
-          ),
-          seq("extend", "enum", $.name, optional($.directives))
-        )
+          seq("extend", "enum", $.name, optional($.directives), $.enum_values_definition),
+          seq("extend", "enum", $.name, optional($.directives)),
+        ),
       ),
     input_object_type_extension: ($) =>
       prec.right(
         choice(
-          seq(
-            "extend",
-            "input",
-            $.name,
-            optional($.directives),
-            repeat1($.input_fields_definition)
-          ),
-          seq("extend", "input", $.name, optional($.directives))
-        )
+          seq("extend", "input", $.name, optional($.directives), repeat1($.input_fields_definition)),
+          seq("extend", "input", $.name, optional($.directives)),
+        ),
       ),
-    input_fields_definition: ($) =>
-      seq("{", repeat1($.input_value_definition), "}"),
-    enum_values_definition: ($) =>
-      seq("{", repeat1($.enum_value_definition), "}"),
-    enum_value_definition: ($) =>
-      seq(optional($.description), $.enum_value, optional($.directives)),
+    input_fields_definition: ($) => seq("{", repeat1($.input_value_definition), "}"),
+    enum_values_definition: ($) => seq("{", repeat1($.enum_value_definition), "}"),
+    enum_value_definition: ($) => seq(optional($.description), $.enum_value, optional($.directives)),
     implements_interfaces: ($) =>
-      choice(
-        seq($.implements_interfaces, "&", $.named_type),
-        seq("implements", optional("&"), $.named_type)
-      ),
+      choice(seq($.implements_interfaces, "&", $.named_type), seq("implements", optional("&"), $.named_type)),
     fields_definition: ($) => seq("{", repeat1($.field_definition), "}"),
     field_definition: ($) =>
-      seq(
-        optional($.description),
-        $.name,
-        optional($.arguments_definition),
-        ":",
-        $.type,
-        optional($.directives)
-      ),
-    arguments_definition: ($) =>
-      seq("(", repeat1($.input_value_definition), ")"),
+      seq(optional($.description), $.name, optional($.arguments_definition), ":", $.type, optional($.directives)),
+    arguments_definition: ($) => seq("(", repeat1($.input_value_definition), ")"),
     input_value_definition: ($) =>
-      seq(
-        optional($.description),
-        $.name,
-        ":",
-        $.type,
-        optional($.default_value),
-        optional($.directives)
-      ),
+      seq(optional($.description), $.name, ":", $.type, optional($.default_value), optional($.directives)),
     default_value: ($) => seq("=", $.value),
     union_member_types: ($) =>
-      choice(
-        seq($.union_member_types, "|", $.named_type),
-        seq("=", optional("|"), $.named_type)
-      ),
-    root_operation_type_definition: ($) =>
-      seq($.operation_type, ":", $.named_type),
+      choice(seq($.union_member_types, "|", $.named_type), seq("=", optional("|"), $.named_type)),
+    root_operation_type_definition: ($) => seq($.operation_type, ":", $.named_type),
     operation_definition: ($) =>
       choice(
         $.selection_set,
@@ -174,8 +98,8 @@ module.exports = grammar({
           optional($.name),
           optional($.variable_definitions),
           optional($.directives),
-          $.selection_set
-        )
+          $.selection_set,
+        ),
       ),
     operation_type: ($) => choice("query", "mutation", "subscription"),
     type_definition: ($) =>
@@ -185,12 +109,9 @@ module.exports = grammar({
         $.interface_type_definition,
         $.union_type_definition,
         $.enum_type_definition,
-        $.input_object_type_definition
+        $.input_object_type_definition,
       ),
-    scalar_type_definition: ($) =>
-      prec.right(
-        seq(optional($.description), "scalar", $.name, optional($.directives))
-      ),
+    scalar_type_definition: ($) => prec.right(seq(optional($.description), "scalar", $.name, optional($.directives))),
     object_type_definition: ($) =>
       prec.right(
         seq(
@@ -199,8 +120,8 @@ module.exports = grammar({
           $.name,
           optional($.implements_interfaces),
           optional($.directives),
-          optional($.fields_definition)
-        )
+          optional($.fields_definition),
+        ),
       ),
     interface_type_definition: ($) =>
       prec.right(
@@ -210,59 +131,26 @@ module.exports = grammar({
           $.name,
           optional($.implements_interfaces),
           optional($.directives),
-          optional($.fields_definition)
-        )
+          optional($.fields_definition),
+        ),
       ),
     union_type_definition: ($) =>
-      prec.right(
-        seq(
-          optional($.description),
-          "union",
-          $.name,
-          optional($.directives),
-          optional($.union_member_types)
-        )
-      ),
+      prec.right(seq(optional($.description), "union", $.name, optional($.directives), optional($.union_member_types))),
     enum_type_definition: ($) =>
       prec.right(
-        seq(
-          optional($.description),
-          "enum",
-          $.name,
-          optional($.directives),
-          optional($.enum_values_definition)
-        )
+        seq(optional($.description), "enum", $.name, optional($.directives), optional($.enum_values_definition)),
       ),
     input_object_type_definition: ($) =>
       prec.right(
-        seq(
-          optional($.description),
-          "input",
-          $.name,
-          optional($.directives),
-          optional($.input_fields_definition)
-        )
+        seq(optional($.description), "input", $.name, optional($.directives), optional($.input_fields_definition)),
       ),
     variable_definitions: ($) => seq("(", repeat1($.variable_definition), ")"),
     variable_definition: ($) =>
-      seq(
-        $.variable,
-        ":",
-        $.type,
-        optional($.default_value),
-        optional($.directives),
-        optional($.comma)
-      ),
+      seq($.variable, ":", $.type, optional($.default_value), optional($.directives), optional($.comma)),
     selection_set: ($) => seq("{", repeat1($.selection), "}"),
     selection: ($) => choice($.field, $.inline_fragment, $.fragment_spread),
     field: ($) =>
-      seq(
-        optional($.alias),
-        $.name,
-        optional($.arguments),
-        optional($.directive),
-        optional($.selection_set)
-      ),
+      seq(optional($.alias), $.name, optional($.arguments), optional($.directives), optional($.selection_set)),
     alias: ($) => seq($.name, ":"),
     arguments: ($) => seq("(", repeat1($.argument), ")"),
     argument: ($) => seq($.name, ":", $.value),
@@ -276,47 +164,30 @@ module.exports = grammar({
         $.null_value,
         $.enum_value,
         $.list_value,
-        $.object_value
+        $.object_value,
       ),
     variable: ($) => seq("$", $.name),
     string_value: ($) =>
       choice(
         seq('"""', /([^"]|\n|""?[^"])*/, '"""'),
-        seq(
-          '"',
-          repeat(
-            choice(
-              $.string_fragment,
-              $.escape_sequence,
-            ),
-          ),
-          '"',
-        )
+        seq('"', repeat(choice($.string_fragment, $.escape_sequence)), '"'),
       ),
-    string_fragment: _ => seq(/[^"\\\r\n]+/),
-    escape_sequence: _ => seq(
-        '\\',
+    string_fragment: (_) => seq(/[^"\\\r\n]+/),
+    escape_sequence: (_) =>
+      seq(
+        "\\",
         choice(
           /[^xu0-7]/,
           /[0-7]{1,3}/,
           /x[0-9a-fA-F]{2}/,
           /u[0-9a-fA-F]{4}/,
-          /u{[0-9a-fA-F]+}/,
+          /u\{[0-9a-fA-F]+\}/,
           /[\r?][\n\u2028\u2029]/,
         ),
       ),
     int_value: ($) => /-?(0|[1-9][0-9]*)/,
     float_value: ($) =>
-      token(
-        seq(
-          /-?(0|[1-9][0-9]*)/,
-          choice(
-            /\.[0-9]+/,
-            /(e|E)(\+|-)?[0-9]+/,
-            seq(/\.[0-9]+/, /(e|E)(\+|-)?[0-9]+/)
-          )
-        )
-      ),
+      token(seq(/-?(0|[1-9][0-9]*)/, choice(/\.[0-9]+/, /(e|E)(\+|-)?[0-9]+/, seq(/\.[0-9]+/, /(e|E)(\+|-)?[0-9]+/)))),
     boolean_value: ($) => choice("true", "false"),
     null_value: ($) => "null",
     enum_value: ($) => $.name,
@@ -325,21 +196,9 @@ module.exports = grammar({
     object_field: ($) => seq($.name, ":", $.value, optional($.comma)),
     fragment_spread: ($) => seq("...", $.fragment_name, optional($.directives)),
     fragment_definition: ($) =>
-      seq(
-        "fragment",
-        $.fragment_name,
-        $.type_condition,
-        optional($.directives),
-        $.selection_set
-      ),
+      seq("fragment", $.fragment_name, $.type_condition, optional($.directives), $.selection_set),
     fragment_name: ($) => $.name,
-    inline_fragment: ($) =>
-      seq(
-        "...",
-        optional($.type_condition),
-        optional($.directives),
-        $.selection_set
-      ),
+    inline_fragment: ($) => seq("...", optional($.type_condition), optional($.directives), $.selection_set),
     type_condition: ($) => seq("on", $.named_type),
     directives: ($) => repeat1($.directive),
     directive: ($) => seq("@", $.name, optional($.arguments)),
@@ -354,16 +213,12 @@ module.exports = grammar({
           optional($.arguments_definition),
           optional("repeatable"),
           "on",
-          $.directive_locations
-        )
+          $.directive_locations,
+        ),
       ),
     directive_locations: ($) =>
-      choice(
-        seq($.directive_locations, "|", $.directive_location),
-        seq(optional("|"), $.directive_location)
-      ),
-    directive_location: ($) =>
-      choice($.executable_directive_location, $.type_system_directive_location),
+      choice(seq($.directive_locations, "|", $.directive_location), seq(optional("|"), $.directive_location)),
+    directive_location: ($) => choice($.executable_directive_location, $.type_system_directive_location),
     executable_directive_location: ($) =>
       choice(
         "QUERY",
@@ -373,7 +228,7 @@ module.exports = grammar({
         "FRAGMENT_DEFINITION",
         "FRAGMENT_SPREAD",
         "INLINE_FRAGMENT",
-        "VARIABLE_DEFINITION"
+        "VARIABLE_DEFINITION",
       ),
     type_system_directive_location: ($) =>
       choice(
@@ -387,7 +242,7 @@ module.exports = grammar({
         "ENUM",
         "ENUM_VALUE",
         "INPUT_OBJECT",
-        "INPUT_FIELD_DEFINITION"
+        "INPUT_FIELD_DEFINITION",
       ),
     type: ($) => choice($.named_type, $.list_type, $.non_null_type),
     named_type: ($) => $.name,

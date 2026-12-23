@@ -68,7 +68,7 @@
 (enum_value
   (name) @property)
 
-; Variable Definitions and Arguments 
+; Variable Definitions and Arguments
 ;-----------------------------------
 
 (operation_definition

@@ -1,4 +1,5 @@
 {
+  "$schema": "https://tree-sitter.github.io/tree-sitter/assets/schemas/grammar.schema.json",
   "name": "graphql",
   "rules": {
     "source_file": {
@@ -1536,7 +1537,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "directive"
+              "name": "directives"
             },
             {
               "type": "BLANK"
@@ -1749,7 +1750,7 @@
             },
             {
               "type": "PATTERN",
-              "value": "u{[0-9a-fA-F]+}"
+              "value": "u\\{[0-9a-fA-F]+\\}"
             },
             {
               "type": "PATTERN",
@@ -2343,7 +2344,7 @@
   "extras": [
     {
       "type": "PATTERN",
-      "value": "[\\s\\uFEFF\\u0009\\u0020\\u000A\\u000D]"
+      "value": "[\\s\\uFEFF]"
     },
     {
       "type": "SYMBOL",
@@ -2361,5 +2362,6 @@
     "string_fragment",
     "escape_sequence"
   ],
-  "supertypes": []
+  "supertypes": [],
+  "reserved": {}
 }
