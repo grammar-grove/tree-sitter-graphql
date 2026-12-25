@@ -22,7 +22,16 @@ module.exports = grammar({
         "}",
       ),
     schema_extension: ($) =>
-      seq("extend", "schema", optional($.directives), "{", $.root_operation_type_definition, "}"),
+      prec.right(
+        seq(
+          "extend",
+          "schema",
+          choice(
+            seq($.directives, optional(seq("{", repeat1($.root_operation_type_definition), "}"))),
+            seq("{", repeat1($.root_operation_type_definition), "}"),
+          ),
+        ),
+      ),
     type_extension: ($) =>
       choice(
         $.scalar_type_extension,
@@ -169,20 +178,27 @@ module.exports = grammar({
     variable: ($) => seq("$", $.name),
     string_value: ($) =>
       choice(
-        seq('"""', /([^"]|\n|""?[^"])*/, '"""'),
+        // One token, so that a `#` or a comma inside does not start a comment or a separator. A `\"""` is an
+        // escaped delimiter; the alternatives with a leading quote keep one from ending the string early.
+        token(seq('"""', repeat(choice('\\"""', /[^"]/, seq(/"{1,2}/, /[^"]/), seq(/"{1,2}/, '\\"""'))), '"""')),
         seq('"', repeat(choice($.string_fragment, $.escape_sequence)), '"'),
       ),
-    string_fragment: (_) => seq(/[^"\\\r\n]+/),
+    // Immediate and above the comment and comma tokens, so that `"#fff"` and `","` are text.
+    string_fragment: (_) => seq(token.immediate(prec(1, /[^"\\\r\n]+/))),
     escape_sequence: (_) =>
       seq(
-        "\\",
-        choice(
-          /[^xu0-7]/,
-          /[0-7]{1,3}/,
-          /x[0-9a-fA-F]{2}/,
-          /u[0-9a-fA-F]{4}/,
-          /u\{[0-9a-fA-F]+\}/,
-          /[\r?][\n\u2028\u2029]/,
+        token.immediate(
+          seq(
+            "\\",
+            choice(
+              /[^xu0-7]/,
+              /[0-7]{1,3}/,
+              /x[0-9a-fA-F]{2}/,
+              /u[0-9a-fA-F]{4}/,
+              /u\{[0-9a-fA-F]+\}/,
+              /[\r?][\n\u2028\u2029]/,
+            ),
+          ),
         ),
       ),
     int_value: ($) => /-?(0|[1-9][0-9]*)/,
@@ -196,7 +212,14 @@ module.exports = grammar({
     object_field: ($) => seq($.name, ":", $.value, optional($.comma)),
     fragment_spread: ($) => seq("...", $.fragment_name, optional($.directives)),
     fragment_definition: ($) =>
-      seq("fragment", $.fragment_name, $.type_condition, optional($.directives), $.selection_set),
+      seq(
+        "fragment",
+        $.fragment_name,
+        optional($.variable_definitions),
+        $.type_condition,
+        optional($.directives),
+        $.selection_set,
+      ),
     fragment_name: ($) => $.name,
     inline_fragment: ($) => seq("...", optional($.type_condition), optional($.directives), $.selection_set),
     type_condition: ($) => seq("on", $.named_type),
@@ -229,6 +252,7 @@ module.exports = grammar({
         "FRAGMENT_SPREAD",
         "INLINE_FRAGMENT",
         "VARIABLE_DEFINITION",
+        "FRAGMENT_VARIABLE_DEFINITION",
       ),
     type_system_directive_location: ($) =>
       choice(

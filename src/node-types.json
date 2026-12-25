@@ -462,6 +462,10 @@
         {
           "type": "type_condition",
           "named": true
+        },
+        {
+          "type": "variable_definitions",
+          "named": true
         }
       ]
     }
@@ -1395,10 +1399,6 @@
     "named": false
   },
   {
-    "type": "\"\"\"",
-    "named": false
-  },
-  {
     "type": "$",
     "named": false
   },
@@ -1459,6 +1459,10 @@
     "named": false
   },
   {
+    "type": "FRAGMENT_VARIABLE_DEFINITION",
+    "named": false
+  },
+  {
     "type": "INLINE_FRAGMENT",
     "named": false
   },
@@ -1508,10 +1512,6 @@
   },
   {
     "type": "[",
-    "named": false
-  },
-  {
-    "type": "\\",
     "named": false
   },
   {

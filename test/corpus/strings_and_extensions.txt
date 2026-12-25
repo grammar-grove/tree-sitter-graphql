@@ -1,0 +1,148 @@
+================================================================================
+Strings that start with a hash or a comma
+================================================================================
+
+{ a(x: "#fff", y: ",", z: "a # b") } # real comment
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (document
+    (definition
+      (executable_definition
+        (operation_definition
+          (selection_set
+            (selection
+              (field
+                (name)
+                (arguments
+                  (argument
+                    (name)
+                    (value
+                      (string_value)))
+                  (comma)
+                  (argument
+                    (name)
+                    (value
+                      (string_value)))
+                  (comma)
+                  (argument
+                    (name)
+                    (value
+                      (string_value)))))))))))
+  (comment))
+
+================================================================================
+Block strings with an escaped delimiter and a leading hash
+================================================================================
+
+"""
+# Heading
+"quoted" and ""double"" and \""" escaped
+"""
+type A {
+  a(x: String = """a\""""""): Int
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (document
+    (definition
+      (type_system_definition
+        (type_definition
+          (object_type_definition
+            (description
+              (string_value))
+            (name)
+            (fields_definition
+              (field_definition
+                (name)
+                (arguments_definition
+                  (input_value_definition
+                    (name)
+                    (type
+                      (named_type
+                        (name)))
+                    (default_value
+                      (value
+                        (string_value)))))
+                (type
+                  (named_type
+                    (name)))))))))))
+
+================================================================================
+Schema extension with directives only or several operation types
+================================================================================
+
+extend schema @onSchema
+extend schema { query: Q mutation: M }
+extend schema @d { subscription: S }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (document
+    (definition
+      (type_system_extension
+        (schema_extension
+          (directives
+            (directive
+              (name))))))
+    (definition
+      (type_system_extension
+        (schema_extension
+          (root_operation_type_definition
+            (operation_type)
+            (named_type
+              (name)))
+          (root_operation_type_definition
+            (operation_type)
+            (named_type
+              (name))))))
+    (definition
+      (type_system_extension
+        (schema_extension
+          (directives
+            (directive
+              (name)))
+          (root_operation_type_definition
+            (operation_type)
+            (named_type
+              (name))))))))
+
+================================================================================
+Fragment variables
+================================================================================
+
+fragment F($a: Int = 1) on T @d { a }
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (document
+    (definition
+      (executable_definition
+        (fragment_definition
+          (fragment_name
+            (name))
+          (variable_definitions
+            (variable_definition
+              (variable
+                (name))
+              (type
+                (named_type
+                  (name)))
+              (default_value
+                (value
+                  (int_value)))))
+          (type_condition
+            (named_type
+              (name)))
+          (directives
+            (directive
+              (name)))
+          (selection_set
+            (selection
+              (field
+                (name)))))))))
